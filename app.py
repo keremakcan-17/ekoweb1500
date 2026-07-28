@@ -13,24 +13,29 @@ FEEDBACK_FILE = "geri_bildirimler.json"
 
 # ====================== GEMINI API (YAPAY ZEKA) ======================
 GEMINI_API_KEY = os.getenv("api") 
-genai.configure(api_key=GEMINI_API_KEY)
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
 
 # ====================== YETKİ KONTROLÜ ======================
 def yetki_kontrol():
-    if 'unlock_until' not in session: return False
+    if 'unlock_until' not in session: 
+        return False
     try:
         if datetime.now() > datetime.fromisoformat(session['unlock_until']):
             session.pop('unlock_until', None)
             return False
         return True
-    except: return False
+    except: 
+        return False
 
 def kalan_sure_html():
-    if 'unlock_until' not in session: return ""
+    if 'unlock_until' not in session: 
+        return ""
     try:
         unlock_time = datetime.fromisoformat(session['unlock_until'])
         kalan = unlock_time - datetime.now()
-        if kalan.total_seconds() <= 0: return ""
+        if kalan.total_seconds() <= 0: 
+            return ""
         return """
         <div class="timer-badge">
             <span class="pulse-dot"></span>
@@ -38,9 +43,11 @@ def kalan_sure_html():
             <span id="sure" class="timer-clock">--:--:--</span>
         </div>
         """
-    except: return ""
+    except: 
+        return ""
 
 @app.route('/login', methods=['GET', 'POST'])
+@app.route('/login/', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         if request.form.get('code') == PASSWORD:
@@ -83,9 +90,9 @@ def login():
 # ====================== HABER API (STABİL RSS KAYNAĞI) ======================
 @app.route('/api/haberler')
 def api_haberler():
-    if not yetki_kontrol(): return jsonify([])
+    if not yetki_kontrol(): 
+        return jsonify([])
     
-    # Kesin çalışan alternatif haber servisleri sıralı
     sources = [
         "https://www.sozcu.com.tr/feeds-rss-category-ekonomi",
         "https://www.dunya.com/rss"
@@ -323,7 +330,7 @@ def bist100_uyari_karti():
             <div class="warning-text">
                 TradingView widget'ı BIST:XU100 sembolünü iframe içinde dış sitelerde gösterilmesini lisans kısıtlamaları nedeniyle engelliyor. Borsa İstanbul verileri ücretli lisansa tabidir.
             </div>
-            <a href="url?id=7" target="_blank" class="warning-btn">
+            <a href="https://tr.tradingview.com/symbols/BIST-XU100/" target="_blank" class="warning-btn">
                 🔗 BIST100 İÇİN BU SİTEYİ KULLANIN
             </a>
         </div>
@@ -352,7 +359,8 @@ def nasdaq100_uyari_karti():
 # ====================== ROTANIN VE SAYFALARIN TANIMI ======================
 @app.route('/')
 def ana_sayfa():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     
     icerik = f"""
     <div style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-blue); border-radius: 14px; padding: 16px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
@@ -374,7 +382,8 @@ def ana_sayfa():
 
 @app.route('/doviz')
 def doviz():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     icerik = f"""
     <div class="grid-container">
         {tradingview_widget("FX_IDC:USDTRY", "USD / TRY", "price-USDTRY")}
@@ -385,7 +394,8 @@ def doviz():
 
 @app.route('/metaller')
 def metaller():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     icerik = f"""
     <div class="grid-container">
         {tradingview_widget("FX_IDC:XAUTRYG", "GRAM ALTIN (TL)", "price-GRAMGOLD")}
@@ -398,7 +408,8 @@ def metaller():
 
 @app.route('/endeksler')
 def endeksler():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     icerik = f"""
     <div class="grid-container">
         {nasdaq100_uyari_karti()}
@@ -409,7 +420,8 @@ def endeksler():
 
 @app.route('/ai-asistan')
 def ai_asistan():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     icerik = """
     <div class="card" style="max-width: 800px; margin: 0 auto; padding: 30px;">
         <h3 style="margin-bottom: 12px; color: var(--accent-blue);">🤖 Finansal Yapay Zeka (Gemini AI)</h3>
@@ -452,7 +464,8 @@ def ai_asistan():
 
 @app.route('/api/ask', methods=['POST'])
 def api_ask():
-    if not yetki_kontrol(): return jsonify({"error": "Yetkisiz"})
+    if not yetki_kontrol(): 
+        return jsonify({"error": "Yetkisiz"})
     user_message = request.json.get("message", "")
     try:
         model = genai.GenerativeModel('gemini-1.5-flash')
@@ -463,16 +476,20 @@ def api_ask():
 
 @app.route('/geri-bildirim', methods=['GET', 'POST'])
 def geri_bildirim():
-    if not yetki_kontrol(): return redirect(url_for('login'))
+    if not yetki_kontrol(): 
+        return redirect('/login')
     if request.method == 'POST':
         yeni_veri = {"zaman": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "tur": request.form.get('tur'), "icerik": request.form.get('icerik')}
         veri_listesi = []
         if os.path.exists(FEEDBACK_FILE):
             try:
-                with open(FEEDBACK_FILE, "r", encoding="utf-8") as f: veri_listesi = json.load(f)
-            except: pass
+                with open(FEEDBACK_FILE, "r", encoding="utf-8") as f: 
+                    veri_listesi = json.load(f)
+            except: 
+                pass
         veri_listesi.append(yeni_veri)
-        with open(FEEDBACK_FILE, "w", encoding="utf-8") as f: json.dump(veri_listesi, f, ensure_ascii=False, indent=4)
+        with open(FEEDBACK_FILE, "w", encoding="utf-8") as f: 
+            json.dump(veri_listesi, f, ensure_ascii=False, indent=4)
 
     icerik = """
     <div class="card" style="max-width: 600px; margin: 0 auto; padding: 30px;">
@@ -490,4 +507,4 @@ def geri_bildirim():
     return ortak_html("Sorun Bildir & Öneri", icerik)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
