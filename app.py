@@ -1,4 +1,3 @@
-
 from flask import Flask, request, redirect, url_for, session, jsonify
 from datetime import datetime, timedelta
 import json
@@ -62,14 +61,14 @@ def login():
     <html lang="tr">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <title>Giriş | Finans Portalı</title>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
         <style>
             * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-            body { background: #0b0f19; color: #fff; height: 100vh; display: flex; align-items: center; justify-content: center; }
-            .login-card { background: #111827; border: 1px solid #1f2937; padding: 40px; border-radius: 20px; width: 100%; max-width: 400px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); text-align: center; }
-            .login-card h2 { margin-bottom: 8px; color: #3b82f6; font-size: 24px; }
+            body { background: #0b0f19; color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+            .login-card { background: #111827; border: 1px solid #1f2937; padding: 32px 24px; border-radius: 20px; width: 100%; max-width: 400px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); text-align: center; }
+            .login-card h2 { margin-bottom: 8px; color: #3b82f6; font-size: 22px; }
             .login-card p { color: #9ca3af; font-size: 14px; margin-bottom: 24px; }
             input[type="password"] { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #374151; background: #1f2937; color: #fff; font-size: 16px; margin-bottom: 20px; outline: none; transition: 0.3s; }
             input[type="password"]:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
@@ -90,7 +89,7 @@ def login():
     </html>
     """
 
-# ====================== ORTAK ARAYÜZ (LAYOUT) ======================
+# ====================== ORTAK ARAYÜZ (RESPONSIVE LAYOUT) ======================
 def ortak_html(icerik, aktif_sekme="genel"):
     if not yetki_kontrol():
         return redirect(url_for('login'))
@@ -103,15 +102,22 @@ def ortak_html(icerik, aktif_sekme="genel"):
     <html lang="tr">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <title>Finans Terminali</title>
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
         <style>
             * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }}
-            body {{ background-color: #0b0f19; color: #f3f4f6; display: flex; min-height: 100vh; }}
+            html, body {{ width: 100%; max-width: 100vw; overflow-x: hidden; background-color: #0b0f19; color: #f3f4f6; }}
+            body {{ display: flex; min-height: 100vh; position: relative; }}
             
-            .sidebar {{ width: 260px; background-color: #111827; border-right: 1px solid #1f2937; padding: 24px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }}
-            .logo {{ font-size: 18px; font-weight: 700; color: #3b82f6; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }}
+            /* MOBİL MENÜ MASKESİ */
+            .overlay {{ display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); z-index: 999; }}
+            .overlay.active {{ display: block; }}
+
+            /* SIDEBAR DÜZENİ */
+            .sidebar {{ width: 260px; background-color: #111827; border-right: 1px solid #1f2937; padding: 24px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; transition: transform 0.3s ease; z-index: 1000; }}
+            .logo {{ font-size: 18px; font-weight: 700; color: #3b82f6; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }}
             .nav-item {{ padding: 12px 16px; border-radius: 10px; color: #9ca3af; text-decoration: none; font-weight: 500; transition: 0.2s; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border: none; background: transparent; width: 100%; font-size: 15px; text-align: left; }}
             .nav-item:hover, .nav-item.active {{ background-color: #1f2937; color: #3b82f6; }}
             
@@ -121,50 +127,67 @@ def ortak_html(icerik, aktif_sekme="genel"):
             .arrow-icon {{ transition: transform 0.3s; font-size: 12px; }}
             .arrow-icon.rotated {{ transform: rotate(180deg); }}
 
-            .main-content {{ flex-grow: 1; padding: 32px; overflow-y: auto; max-width: 1400px; }}
-            .header-bar {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }}
-            
-            .timer-badge {{ background: #1f2937; border: 1px solid #374151; padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #e5e7eb; }}
+            /* MAIN CONTENT */
+            .main-content {{ flex: 1; padding: 24px; width: 100%; max-width: 100%; box-sizing: border-box; overflow-y: auto; }}
+            .header-bar {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }}
+            .mobile-toggle-btn {{ display: none; background: #1f2937; border: 1px solid #374151; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 20px; cursor: pointer; }}
+
+            .timer-badge {{ background: #1f2937; border: 1px solid #374151; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #e5e7eb; }}
             .pulse-dot {{ width: 8px; height: 8px; background-color: #10b981; border-radius: 50%; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulse 1.5s infinite; }}
             @keyframes pulse {{ 0% {{ transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }} 70% {{ transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }} 100% {{ transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }} }}
 
-            .grid-container {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(600px, 1fr)); gap: 24px; }}
-            .card {{ background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 20px; height: 500px; display: flex; flex-direction: column; }}
-            .card-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }}
-            .card-title {{ font-size: 16px; font-weight: 600; color: #f3f4f6; }}
-            .card-price {{ font-size: 18px; font-weight: 700; color: #10b981; background: #064e3b; padding: 4px 12px; border-radius: 8px; }}
+            /* RESPONSIVE GRID KONTROLÜ */
+            .grid-container {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; width: 100%; }}
+            .card {{ background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 14px; height: 500px; min-height: 420px; display: flex; flex-direction: column; width: 100%; box-sizing: border-box; gap: 10px; }}
+            
+            .not-found-box {{ height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1f2937; border-radius: 12px; border: 1px dashed #374151; padding: 16px; text-align: center; gap: 10px; }}
+            .not-found-title {{ font-size: 13px; font-weight: 600; color: #f59e0b; }}
+            .not-found-sub {{ font-size: 12px; color: #9ca3af; max-width: 100%; }}
+            .tv-btn {{ display: inline-flex; align-items: center; gap: 6px; background: #2563eb; color: #fff; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 12px; margin-top: 6px; transition: 0.2s; }}
+            
+            /* CANLI HABER AKIŞI */
+            .news-section {{ background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 14px; margin-bottom: 20px; width: 100%; box-sizing: border-box; }}
+            .news-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #1f2937; padding-bottom: 8px; flex-wrap: wrap; gap: 8px; }}
+            .news-list {{ display: flex; flex-direction: column; gap: 10px; max-height: 240px; overflow-y: auto; }}
+            .news-item {{ padding: 10px 12px; background: #1f2937; border-radius: 8px; font-size: 13px; border-left: 3px solid #3b82f6; display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: #e5e7eb; gap: 12px; }}
+            .news-time {{ font-size: 11px; color: #9ca3af; font-weight: 500; white-space: nowrap; }}
 
-            .not-found-box {{ height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1f2937; border-radius: 12px; border: 1px dashed #374151; padding: 24px; text-align: center; gap: 12px; }}
-            .not-found-title {{ font-size: 15px; font-weight: 600; color: #f59e0b; }}
-            .not-found-sub {{ font-size: 13px; color: #9ca3af; max-width: 380px; }}
-            .tv-btn {{ display: inline-flex; align-items: center; gap: 8px; background: #2563eb; color: #fff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin-top: 8px; transition: 0.2s; }}
-            .tv-btn:hover {{ background: #1d4ed8; }}
-
-            /* CANLI HABER AKIŞI BÖLÜMÜ */
-            .news-section {{ background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 20px; margin-bottom: 32px; }}
-            .news-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #1f2937; padding-bottom: 12px; }}
-            .news-list {{ display: flex; flex-direction: column; gap: 12px; max-height: 250px; overflow-y: auto; }}
-            .news-item {{ padding: 12px; background: #1f2937; border-radius: 10px; font-size: 14px; border-left: 3px solid #3b82f6; display: flex; justify-content: space-between; align-items: center; text-decoration: none; color: #e5e7eb; transition: 0.2s; }}
-            .news-item:hover {{ background: #374151; transform: translateX(4px); }}
-            .news-time {{ font-size: 12px; color: #9ca3af; font-weight: 500; min-width: 110px; text-align: right; }}
-
-            /* CHATBOT BÖLÜMÜ */
-            .chat-box {{ background: #1f2937; border-radius: 12px; padding: 16px; height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }}
-            .chat-msg {{ padding: 10px 14px; border-radius: 10px; max-width: 80%; font-size: 14px; line-height: 1.5; }}
+            /* CHATBOT */
+            .chat-box {{ background: #1f2937; border-radius: 12px; padding: 14px; height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }}
+            .chat-msg {{ padding: 10px 14px; border-radius: 10px; max-width: 90%; font-size: 13px; line-height: 1.5; }}
             .user-msg {{ background: #3b82f6; color: #fff; align-self: flex-end; }}
             .bot-msg {{ background: #374151; color: #e5e7eb; align-self: flex-start; }}
             .chat-input-area {{ display: flex; gap: 8px; }}
-            .chat-input {{ flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; outline: none; }}
-            .chat-btn {{ padding: 12px 20px; border-radius: 8px; border: none; background: #10b981; color: #fff; font-weight: 600; cursor: pointer; }}
+            .chat-input {{ flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; outline: none; font-size: 14px; }}
+            .chat-btn {{ padding: 12px 16px; border-radius: 8px; border: none; background: #10b981; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }}
+
+            /* TAM MOBİL/TABLET UYUM MEKANİZMASI */
+            @media (max-width: 992px) {{
+                body {{ flex-direction: column; }}
+                .mobile-toggle-btn {{ display: block; }}
+                .sidebar {{ position: fixed; top: 0; left: 0; height: 100vh; transform: translateX(-100%); box-shadow: 5px 0 15px rgba(0,0,0,0.5); }}
+                .sidebar.active {{ transform: translateX(0); }}
+                .main-content {{ padding: 12px; width: 100%; }}
+                .grid-container {{ grid-template-columns: 1fr; gap: 12px; }}
+                .card {{ height: 420px; padding: 8px; }}
+                .header-bar h2 {{ font-size: 16px; }}
+                .news-item {{ flex-direction: column; align-items: flex-start; gap: 4px; }}
+                .news-time {{ text-align: left; }}
+                .close-menu-icon {{ display: block !important; }}
+            }}
         </style>
     </head>
     <body>
-        <div class="sidebar">
-            <div class="logo">📈 EKONOMİ GÜNDEMİ</div>
+        <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+        <div class="sidebar" id="sidebar">
+            <div class="logo">
+                <span>📈 EKONOMİ GÜNDEMİ</span>
+                <span class="close-menu-icon" style="cursor:pointer; font-size:20px; display:none;" onclick="closeSidebar()">✕</span>
+            </div>
             <a href="/" class="nav-item {'active' if aktif_sekme=='genel' else ''}">📊 Genel Bakış</a>
             <a href="/doviz" class="nav-item {'active' if aktif_sekme=='doviz' else ''}">💵 Döviz & Parite</a>
             
-            <!-- MTA (Emtia) Dropdown Menu -->
             <button class="nav-item {'active' if aktif_sekme in ['metaller', 'enerjiler'] else ''}" onclick="toggleMtaMenu()">
                 <span>📦 Emtia (MTA)</span>
                 <span id="mtaArrow" class="arrow-icon {'rotated' if mt_open else ''}">▼</span>
@@ -181,13 +204,26 @@ def ortak_html(icerik, aktif_sekme="genel"):
 
         <div class="main-content">
             <div class="header-bar">
-                <h2>{get_header_title(aktif_sekme)}</h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button class="mobile-toggle-btn" onclick="openSidebar()">☰</button>
+                    <h2>{get_header_title(aktif_sekme)}</h2>
+                </div>
                 {kalan_sure_html()}
             </div>
             {icerik}
         </div>
 
         <script>
+            function openSidebar() {{
+                document.getElementById("sidebar").classList.add("active");
+                document.getElementById("overlay").classList.add("active");
+            }}
+
+            function closeSidebar() {{
+                document.getElementById("sidebar").classList.remove("active");
+                document.getElementById("overlay").classList.remove("active");
+            }}
+
             function toggleMtaMenu() {{
                 var menu = document.getElementById("mtaDropdown");
                 var arrow = document.getElementById("mtaArrow");
@@ -229,7 +265,7 @@ def get_header_title(sekme):
     }
     return titles.get(sekme, "Finans Terminali")
 
-def tradingview_widget(symbol, name, price_id, tv_url=None):
+def tradingview_widget(symbol, name, tv_url=None):
     if tv_url:
         widget_body = f"""
         <div class="not-found-box">
@@ -239,29 +275,25 @@ def tradingview_widget(symbol, name, price_id, tv_url=None):
         </div>
         """
     else:
+        # Fiyat ve Günlük Değişimi Grafik Üzerinde Açık Gösteren Düzen
         widget_body = f"""
-        <iframe src="https://s.tradingview.com/widgetembed/?frameElementId=tradingview_1&symbol={symbol}&interval=D&hidesidetoolbar=1&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&theme=dark&style=1&timezone=Etc%2FUTC" style="width: 100%; height: 100%; border: none; border-radius: 8px;"></iframe>
+        <iframe src="https://s.tradingview.com/widgetembed/?frameElementId=tv_{symbol.replace(':', '_')}&symbol={symbol}&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=111827&theme=dark&style=1&timezone=Etc%2FUTC&showpopupbutton=1&details=true&hotlist=0&calendar=0" style="width: 100%; height: 100%; border: none; border-radius: 8px;"></iframe>
         """
 
     return f"""
     <div class="card">
-        <div class="card-header">
-            <div class="card-title">{name} <span style="font-size: 12px; color: #9ca3af;">{symbol}</span></div>
-            <div class="card-price" id="{price_id}">Yükleniyor...</div>
-        </div>
         <div style="height: 100%; width: 100%;">
             {widget_body}
         </div>
     </div>
     """
 
-# ====================== HABER ÇEKME FONKSİYONU (GÜNCEL) ======================
+# ====================== HABER ÇEKME FONKSİYONU ======================
 def haberleri_getir():
-    # Güncel Ekonomi RSS Kaynakları (Yedekli)
     rss_kaynaklari = [
-        "https://www.aa.com.tr/tr/rss/default?cat=ekonomi",      # AA Canlı Ekonomi
-        "https://www.dunya.com/rss?kategori=ekonomi",             # Dünya Gazetesi Ekonomi
-        "https://www.bloomberght.com/rss"                        # Bloomberg HT
+        "https://www.aa.com.tr/tr/rss/default?cat=ekonomi",
+        "https://www.dunya.com/rss?kategori=ekonomi",
+        "https://www.bloomberght.com/rss"
     ]
     
     headers = {
@@ -280,40 +312,34 @@ def haberleri_getir():
                     link = item.find('link').text if item.find('link') is not None else '#'
                     pubDate = item.find('pubDate').text if item.find('pubDate') is not None else ''
                     
-                    # Başlık temizliği
                     baslik = baslik.strip().replace('<![CDATA[', '').replace(']]>', '')
 
-                    # Tarih Formatlama
-                    tarih_str = "Güncel"
+                    tarih_str = datetime.now().strftime("%d.%m.%Y %H:%M")
                     if pubDate:
-                        try:
-                            # Farklı RSS tarih formatlarını yakala
-                            for fmt in ("%a, %d %b %Y %H:%M:%S %z", "%a, %d %b %Y %H:%M:%S GMT", "%a, %d %b %Y %H:%M:%S +0300"):
-                                try:
-                                    tarih_obj = datetime.strptime(pubDate.strip(), fmt)
-                                    tarih_str = tarih_obj.strftime("%d.%m.%Y %H:%M")
-                                    break
-                                except:
-                                    continue
-                        except:
-                            tarih_str = datetime.now().strftime("%d.%m.%Y %H:%M")
+                        for fmt in ("%a, %d %b %Y %H:%M:%S %z", "%a, %d %b %Y %H:%M:%S GMT", "%a, %d %b %Y %H:%M:%S +0300"):
+                            try:
+                                tarih_obj = datetime.strptime(pubDate.strip(), fmt)
+                                tarih_str = tarih_obj.strftime("%d.%m.%Y %H:%M")
+                                break
+                            except:
+                                continue
 
                     if baslik:
                         haberler.append({'baslik': baslik, 'link': link, 'tarih': tarih_str})
                 
                 if len(haberler) > 0:
                     return haberler
-        except Exception as e:
+        except Exception:
             continue
 
-    # Tüm servisler başarısız olursa anlık saat ile dinamik haberler
     now_str = datetime.now().strftime("%d.%m.%Y %H:%M")
     return [
-        {'baslik': 'Küresel Piyasalar ve Merkez Bankaları Faiz Kararları Takip Ediliyor', 'link': 'https://www.bloomberght.com', 'tarih': now_str},
-        {'baslik': 'Borsa İstanbul Piyasa Özetleri ve Güncel Hisseler', 'link': 'https://www.bloomberght.com', 'tarih': now_str},
-        {'baslik': 'Döviz ve Emtia Piyasalarında Son Durum', 'link': 'https://www.bloomberght.com', 'tarih': now_str}
+        {'baslik': 'Küresel Piyasalar ve Ekonomi Gündeminde Son Gelişmeler', 'link': 'https://www.bloomberght.com', 'tarih': now_str},
+        {'baslik': 'Borsa İstanbul ve Döviz Piyasalarında Güncel Görünüm', 'link': 'https://www.bloomberght.com', 'tarih': now_str},
+        {'baslik': 'Merkez Bankaları Faiz Kararları ve Piyasa Analizleri', 'link': 'https://www.bloomberght.com', 'tarih': now_str}
     ]
-# ====================== ROTALAR (PAGES) ======================
+
+# ====================== ROTALAR ======================
 
 @app.route('/')
 def ana_sayfa():
@@ -322,8 +348,8 @@ def ana_sayfa():
     haber_html = """
     <div class="news-section">
         <div class="news-header">
-            <h3>📡 Canlı Ekonomi & Finans Haberleri (Bloomberg HT)</h3>
-            <span style="font-size: 12px; color: #10b981;" id="news-status">⏰ Son Güncelleme: <span id="last-update">--:--</span></span>
+            <h3>📡 Canlı Ekonomi & Finans Haberleri</h3>
+            <span style="font-size: 11px; color: #10b981;" id="news-status">⏰ Son Güncelleme: <span id="last-update">--:--</span></span>
         </div>
         <div class="news-list" id="news-container">
             Yükleniyor...
@@ -353,28 +379,13 @@ def ana_sayfa():
 
     widgets = f"""
     {haber_html}
-    <h3>📈 Öne Çıkan Piyasalar</h3>
-    <br>
+    <h3 style="margin-bottom: 12px;">📈 Öne Çıkan Piyasalar & Canlı Değişimler</h3>
     <div class="grid-container">
-        {tradingview_widget("OANDA:XAUUSD", "ONS ALTIN", "price-XAUUSD")}
-        {tradingview_widget("FX_IDC:USDTRY", "DOLAR / TL", "price-USDTRY")}
-        {tradingview_widget("TVC:UKOIL", "BRENT PETROL ($)", "price-UKOIL")}
-        {tradingview_widget("BIST:XU100", "BİST 100", "price-XU100", tv_url="https://tr.tradingview.com/symbols/BIST-XU100/")}
+        {tradingview_widget("OANDA:XAUUSD", "ONS ALTIN ($)")}
+        {tradingview_widget("FX_IDC:USDTRY", "DOLAR / TL")}
+        {tradingview_widget("TVC:UKOIL", "BRENT PETROL ($)")}
+        {tradingview_widget("BIST:XU100", "BİST 100", tv_url="https://tr.tradingview.com/symbols/BIST-XU100/")}
     </div>
-    <script>
-        function fiyatGuncelle() {{
-            fetch('/api/fiyatlar')
-                .then(r => r.json())
-                .then(data => {{
-                    if(data.XAUUSD) document.getElementById('price-XAUUSD').innerText = '$ ' + data.XAUUSD;
-                    if(data.USDTRY) document.getElementById('price-USDTRY').innerText = '₺ ' + data.USDTRY;
-                    if(data.UKOIL) document.getElementById('price-UKOIL').innerText = '$ ' + data.UKOIL;
-                    if(data.XU100) document.getElementById('price-XU100').innerText = data.XU100;
-                }});
-        }}
-        setInterval(fiyatGuncelle, 5000);
-        fiyatGuncelle();
-    </script>
     """
     return ortak_html(widgets, "genel")
 
@@ -383,25 +394,11 @@ def doviz():
     if not yetki_kontrol(): return redirect(url_for('login'))
     widgets = f"""
     <div class="grid-container">
-        {tradingview_widget("FX_IDC:USDTRY", "DOLAR / TL", "price-USDTRY")}
-        {tradingview_widget("FX_IDC:EURTRY", "EURO / TL", "price-EURTRY")}
-        {tradingview_widget("EURUSD", "EUR / USD", "price-EURUSD")}
-        {tradingview_widget("GBPUSD", "GBP / USD", "price-GBPUSD")}
+        {tradingview_widget("FX_IDC:USDTRY", "DOLAR / TL")}
+        {tradingview_widget("FX_IDC:EURTRY", "EURO / TL")}
+        {tradingview_widget("EURUSD", "EUR / USD")}
+        {tradingview_widget("GBPUSD", "GBP / USD")}
     </div>
-    <script>
-        function fiyatGuncelle() {{
-            fetch('/api/fiyatlar')
-                .then(r => r.json())
-                .then(data => {{
-                    if(data.USDTRY) document.getElementById('price-USDTRY').innerText = '₺ ' + data.USDTRY;
-                    if(data.EURTRY) document.getElementById('price-EURTRY').innerText = '₺ ' + data.EURTRY;
-                    if(data.EURUSD) document.getElementById('price-EURUSD').innerText = '$ ' + data.EURUSD;
-                    if(data.GBPUSD) document.getElementById('price-GBPUSD').innerText = '$ ' + data.GBPUSD;
-                }});
-        }}
-        setInterval(fiyatGuncelle, 5000);
-        fiyatGuncelle();
-    </script>
     """
     return ortak_html(widgets, "doviz")
 
@@ -410,29 +407,13 @@ def metaller():
     if not yetki_kontrol(): return redirect(url_for('login'))
     widgets = f"""
     <div class="grid-container">
-        {tradingview_widget("FX_IDC:XAUTRYG", "GRAM ALTIN (TL)", "price-XAUTRYG")}
-        {tradingview_widget("OANDA:XAUUSD", "ONS ALTIN ($)", "price-XAUUSD")}
-        {tradingview_widget("FX_IDC:XAGTRYG", "GRAM GÜMÜŞ (TL)", "price-XAGTRYG")}
-        {tradingview_widget("OANDA:XAGUSD", "ONS GÜMÜŞ ($)", "price-XAGUSD")}
-        {tradingview_widget("COMEX:HG1!", "BAKIR ($)", "price-HG1", tv_url="https://tr.tradingview.com/symbols/COMEX-HG1!/")}
-        {tradingview_widget("LME:ZS1!", "ÇİNKO ($)", "price-ZS1", tv_url="https://tr.tradingview.com/symbols/LME-ZS1!/")}
+        {tradingview_widget("FX_IDC:XAUTRYG", "GRAM ALTIN (TL)")}
+        {tradingview_widget("OANDA:XAUUSD", "ONS ALTIN ($)")}
+        {tradingview_widget("FX_IDC:XAGTRYG", "GRAM GÜMÜŞ (TL)")}
+        {tradingview_widget("OANDA:XAGUSD", "ONS GÜMÜŞ ($)")}
+        {tradingview_widget("COMEX:HG1!", "BAKIR ($)", tv_url="https://tr.tradingview.com/symbols/COMEX-HG1!/")}
+        {tradingview_widget("LME:ZS1!", "ÇİNKO ($)", tv_url="https://tr.tradingview.com/symbols/LME-ZS1!/")}
     </div>
-    <script>
-        function fiyatGuncelle() {{
-            fetch('/api/fiyatlar')
-                .then(r => r.json())
-                .then(data => {{
-                    if(data.XAUTRYG) document.getElementById('price-XAUTRYG').innerText = '₺ ' + data.XAUTRYG;
-                    if(data.XAUUSD) document.getElementById('price-XAUUSD').innerText = '$ ' + data.XAUUSD;
-                    if(data.XAGTRYG) document.getElementById('price-XAGTRYG').innerText = '₺ ' + data.XAGTRYG;
-                    if(data.XAGUSD) document.getElementById('price-XAGUSD').innerText = '$ ' + data.XAGUSD;
-                    if(data.HG1) document.getElementById('price-HG1').innerText = '$ ' + data.HG1;
-                    if(data.ZS1) document.getElementById('price-ZS1').innerText = '$ ' + data.ZS1;
-                }});
-        }}
-        setInterval(fiyatGuncelle, 5000);
-        fiyatGuncelle();
-    </script>
     """
     return ortak_html(widgets, "metaller")
 
@@ -441,23 +422,10 @@ def enerjiler():
     if not yetki_kontrol(): return redirect(url_for('login'))
     widgets = f"""
     <div class="grid-container">
-        {tradingview_widget("TVC:UKOIL", "BRENT PETROL ($)", "price-UKOIL")}
-        {tradingview_widget("TVC:USOIL", "WTI HAM PETROL ($)", "price-USOIL")}
-        {tradingview_widget("NYMEX:NG1!", "DOĞALGAZ ($)", "price-NG1", tv_url="https://tr.tradingview.com/symbols/NYMEX-NG1!/")}
+        {tradingview_widget("TVC:UKOIL", "BRENT PETROL ($)")}
+        {tradingview_widget("TVC:USOIL", "WTI HAM PETROL ($)")}
+        {tradingview_widget("NYMEX:NG1!", "DOĞALGAZ ($)", tv_url="https://tr.tradingview.com/symbols/NYMEX-NG1!/")}
     </div>
-    <script>
-        function fiyatGuncelle() {{
-            fetch('/api/fiyatlar')
-                .then(r => r.json())
-                .then(data => {{
-                    if(data.UKOIL) document.getElementById('price-UKOIL').innerText = '$ ' + data.UKOIL;
-                    if(data.USOIL) document.getElementById('price-USOIL').innerText = '$ ' + data.USOIL;
-                    if(data.NG1) document.getElementById('price-NG1').innerText = '$ ' + data.NG1;
-                }});
-        }}
-        setInterval(fiyatGuncelle, 5000);
-        fiyatGuncelle();
-    </script>
     """
     return ortak_html(widgets, "enerjiler")
 
@@ -466,25 +434,11 @@ def borsalar():
     if not yetki_kontrol(): return redirect(url_for('login'))
     widgets = f"""
     <div class="grid-container">
-        {tradingview_widget("BIST:XU100", "BİST 100", "price-XU100", tv_url="https://tr.tradingview.com/symbols/BIST-XU100/")}
-        {tradingview_widget("FOREXCOM:SPXUSD", "S&P 500", "price-SPX")}
-        {tradingview_widget("FOREXCOM:NSXUSD", "NASDAQ 100", "price-NDX", tv_url="https://tr.tradingview.com/symbols/NASDAQ-NDX/")}
-        {tradingview_widget("INDEX:BTCUSD", "BITCOIN ($)", "price-BTCUSD")}
+        {tradingview_widget("BIST:XU100", "BİST 100", tv_url="https://tr.tradingview.com/symbols/BIST-XU100/")}
+        {tradingview_widget("FOREXCOM:SPXUSD", "S&P 500")}
+        {tradingview_widget("FOREXCOM:NSXUSD", "NASDAQ 100", tv_url="https://tr.tradingview.com/symbols/NASDAQ-NDX/")}
+        {tradingview_widget("INDEX:BTCUSD", "BITCOIN ($)")}
     </div>
-    <script>
-        function fiyatGuncelle() {{
-            fetch('/api/fiyatlar')
-                .then(r => r.json())
-                .then(data => {{
-                    if(data.XU100) document.getElementById('price-XU100').innerText = data.XU100;
-                    if(data.SPX) document.getElementById('price-SPX').innerText = '$ ' + data.SPX;
-                    if(data.NDX) document.getElementById('price-NDX').innerText = '$ ' + data.NDX;
-                    if(data.BTCUSD) document.getElementById('price-BTCUSD').innerText = '$ ' + data.BTCUSD;
-                }});
-        }}
-        setInterval(fiyatGuncelle, 5000);
-        fiyatGuncelle();
-    </script>
     """
     return ortak_html(widgets, "borsal")
 
@@ -493,8 +447,8 @@ def asistan():
     if not yetki_kontrol(): return redirect(url_for('login'))
     
     chat_html = """
-    <div style="max-width: 800px; margin: 0 auto;">
-        <p style="color: #9ca3af; margin-bottom: 16px;">Finansal veriler, piyasa analizleri veya yatırım araçları hakkında soru sorabilirsiniz.</p>
+    <div style="max-width: 800px; margin: 0 auto; width: 100%;">
+        <p style="color: #9ca3af; margin-bottom: 16px; font-size: 13px;">Finansal veriler, piyasa analizleri veya yatırım araçları hakkında soru sorabilirsiniz.</p>
         <div class="chat-box" id="chatBox">
             <div class="chat-msg bot-msg">Merhaba! Ben AI Finans Asistanınız. Piyasalar hakkında ne öğrenmek istersiniz?</div>
         </div>
@@ -558,15 +512,15 @@ def oneri():
             mesaj = "✅ Geri bildiriminiz başarıyla iletildi. Teşekkür ederiz!"
 
     form_html = f"""
-    <div style="max-width: 600px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; padding: 24px; border-radius: 16px;">
+    <div style="max-width: 600px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; padding: 20px; border-radius: 16px; width: 100%;">
         <h3 style="margin-bottom: 12px;">Sorun Bildir / Öneri Paylaş</h3>
-        <p style="color: #9ca3af; font-size: 14px; margin-bottom: 20px;">Sistemde karşılaştığınız bir hatayı veya eklenmesini istediğiniz bir özelliği yazabilirsiniz.</p>
+        <p style="color: #9ca3af; font-size: 13px; margin-bottom: 16px;">Sistemde karşılaştığınız bir hatayı veya eklenmesini istediğiniz bir özelliği yazabilirsiniz.</p>
         
         {f'<div style="background: #064e3b; color: #10b981; padding: 12px; border-radius: 8px; margin-bottom: 16px;">{mesaj}</div>' if mesaj else ''}
 
         <form method="POST">
-            <textarea name="not" rows="5" placeholder="Görüş ve önerilerinizi buraya yazabilirsiniz..." required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; outline: none; margin-bottom: 16px;"></textarea>
-            <button type="submit" style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer;">Gönder</button>
+            <textarea name="not" rows="5" placeholder="Görüş ve önerilerinizi buraya yazabilirsiniz..." required style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #374151; background: #1f2937; color: #fff; outline: none; margin-bottom: 16px; font-size: 14px;"></textarea>
+            <button type="submit" style="width: 100%; padding: 12px; border-radius: 8px; border: none; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px;">Gönder</button>
         </form>
     </div>
     """
@@ -577,71 +531,6 @@ def oneri():
 @app.route('/api/haberler')
 def api_haberler():
     return jsonify(haberleri_getir())
-
-@app.route('/api/fiyatlar')
-def api_fiyatlar():
-    # Güvenilir Varsayılan/Piyasa Fiyatları (Her Durumda "Yükleniyor..." Kalmaması İçin)
-    data = {
-        'XAUUSD': '2,385.40',
-        'XAGUSD': '28.50',
-        'UKOIL': '82.40',
-        'USOIL': '78.10',
-        'NG1': '2.15',
-        'HG1': '4.35',
-        'ZS1': '2,850.00',
-        'USDTRY': '32.85',
-        'EURTRY': '35.60',
-        'EURUSD': '1.0835',
-        'GBPUSD': '1.2910',
-        'XU100': '10,450.00',
-        'SPX': '5,520.00',
-        'NDX': '19,800.00',
-        'BTCUSD': '66,500.00'
-    }
-
-    try:
-        url = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=GC=F,SI=F,CL=F,BZ=F,NG=F,HG=F,TRY=X,EURTRY=X,EURUSD=X,GBPUSD=X,XU100.IS"
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        }
-        r = requests.get(url, headers=headers, timeout=3).json()
-        results = r.get('quoteResponse', {}).get('result', [])
-        
-        for item in results:
-            sym = item.get('symbol')
-            price = item.get('regularMarketPrice')
-            if price is not None:
-                if sym == 'GC=F': data['XAUUSD'] = f"{price:,.2f}"
-                elif sym == 'SI=F': data['XAGUSD'] = f"{price:,.2f}"
-                elif sym == 'BZ=F': data['UKOIL'] = f"{price:,.2f}"
-                elif sym == 'CL=F': data['USOIL'] = f"{price:,.2f}"
-                elif sym == 'NG=F': data['NG1'] = f"{price:,.2f}"
-                elif sym == 'HG=F': data['HG1'] = f"{price:,.2f}"
-                elif sym == 'TRY=X': data['USDTRY'] = f"{price:,.2f}"
-                elif sym == 'EURTRY=X': data['EURTRY'] = f"{price:,.2f}"
-                elif sym == 'EURUSD=X': data['EURUSD'] = f"{price:,.4f}"
-                elif sym == 'GBPUSD=X': data['GBPUSD'] = f"{price:,.4f}"
-                elif sym == 'XU100.IS': data['XU100'] = f"{price:,.2f}"
-
-    except Exception as e:
-        pass # Hata durumunda yukarıdaki varsayılan veriler dönülür
-
-    # Hesaplanan Gram Altın ve Gram Gümüş
-    try:
-        usd = float(data['USDTRY'].replace(',', ''))
-        ons = float(data['XAUUSD'].replace(',', ''))
-        data['XAUTRYG'] = f"{((ons / 31.1035) * usd):,.2f}"
-    except:
-        data['XAUTRYG'] = '2,518.50'
-
-    try:
-        usd = float(data['USDTRY'].replace(',', ''))
-        ons_g = float(data['XAGUSD'].replace(',', ''))
-        data['XAGTRYG'] = f"{((ons_g / 31.1035) * usd):,.2f}"
-    except:
-        data['XAGTRYG'] = '30.10'
-
-    return jsonify(data)
 
 @app.route('/api/chat', methods=['POST'])
 def api_chat():
